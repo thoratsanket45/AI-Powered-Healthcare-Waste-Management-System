@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 40% 98%;
+    --foreground: 222.2 47.4% 11.2%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 47.4% 11.2%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 47.4% 11.2%;
+
+    --primary: 175 80% 30%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 35% 95%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 35% 95%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 175 45% 94%;
+    --accent-foreground: 175 80% 24%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 28% 90%;
+    --input: 214.3 28% 88%;
+    --ring: 175 80% 30%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 175 80% 30%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 175 45% 94%;
+    --sidebar-accent-foreground: 175 80% 24%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 175 80% 30%;
+  }
+
+  .dark {
+    --background: 222.2 47.4% 6%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 47.4% 9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 47.4% 9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 173 75% 42%;
+    --primary-foreground: 222.2 47.4% 6%;
+
+    --secondary: 217.2 32.6% 16%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 16%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 173 40% 16%;
+    --accent-foreground: 173 75% 70%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 173 75% 42%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 173 75% 42%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 173 75% 42%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-background text-foreground selection:bg-teal-100 selection:text-teal-900;
+  }
+}
+
+@layer utilities {
+  .bg-grid-pattern {
+    background-image: radial-gradient(rgba(15, 118, 110, 0.12) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .glass-surface {
+    @apply bg-white/80 backdrop-blur-md border border-slate-200/80 shadow-sm;
+  }
+
+  .card-elevated {
+    @apply bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_3px_0_rgba(15,23,42,0.04),0_4px_16px_-2px_rgba(15,23,42,0.04)] transition-all duration-200;
+  }
+}
