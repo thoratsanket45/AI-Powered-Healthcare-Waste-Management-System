@@ -76,15 +76,24 @@ const HospitalAdminDashboard = () => {
       return;
     }
 
-    const res = await api.patch(`/admin/hospital/pending-medical-staff/${member._id}/decision`, { decision });
-    setPendingStaff((prev) => prev.filter((p) => p._id !== member._id));
-    if (decision === 'approved') {
-      setUsers((prev) => [member, ...prev]);
+    try {
+      const res = await api.patch(`/admin/hospital/pending-medical-staff/${member._id}/decision`, { decision });
+      setPendingStaff((prev) => prev.filter((p) => p._id !== member._id));
+      if (decision === 'approved') {
+        setUsers((prev) => [member, ...prev]);
+      }
+      toast({
+        title: decision === 'approved' ? 'Medical Staff Approved' : 'Request Rejected',
+        description: res.data?.message || `Account status updated for ${member.email}.`,
+      });
+    } catch (error: unknown) {
+      const axiosErr = error as { response?: { data?: { message?: string } } };
+      toast({
+        title: 'Action failed',
+        description: axiosErr?.response?.data?.message || 'Could not update approval status. Please try again.',
+        variant: 'destructive',
+      });
     }
-    toast({
-      title: decision === 'approved' ? 'Medical Staff Approved' : 'Request Rejected',
-      description: res.data?.message || `Confirmation email sent to ${member.email}.`,
-    });
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {

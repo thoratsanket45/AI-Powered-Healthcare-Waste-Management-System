@@ -224,40 +224,47 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setLoading(true);
     try {
       const normalizedEmail = email.trim().toLowerCase();
-      const demoMatch = DEMO_ACCOUNTS[normalizedEmail];
-      if (demoMatch && demoMatch.password === password) {
-        if (demoMatch.user.role !== role) {
-          throw new Error(
-            `This account is registered as ${getRoleDisplayName(demoMatch.user.role)}`
-          );
-        }
-        localStorage.setItem('token', 'demo-token');
-        localStorage.setItem('demoUser', JSON.stringify(demoMatch.user));
-        setUser(demoMatch.user);
-        return;
-      }
-
       const userType = mapRoleToUserType(role);
-      const response = await authService.login(email, password, userType);
 
-      if (response.success && response.token && response.user) {
-        localStorage.removeItem('demoUser');
-        localStorage.setItem('token', response.token);
+      try {
+        const response = await authService.login(normalizedEmail, password, userType);
 
-        const userData = response.user;
-        const mappedUser: User = {
-          id: userData._id || userData.id,
-          firstName: userData.firstName,
-          lastName: userData.lastName,
-          email: userData.email,
-          role: mapUserTypeToRole(userData.userType),
-          department: userData.department,
-          hospitalName: userData.hospitalName,
-        };
+        if (response.success && response.token && response.user) {
+          localStorage.removeItem('demoUser');
+          localStorage.setItem('token', response.token);
 
-        setUser(mappedUser);
-      } else {
+          const userData = response.user;
+          const mappedUser: User = {
+            id: userData._id || userData.id,
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            email: userData.email,
+            role: mapUserTypeToRole(userData.userType),
+            department: userData.department,
+            hospitalName: userData.hospitalName,
+          };
+
+          setUser(mappedUser);
+          return;
+        }
         throw new Error('Login failed');
+      } catch (apiError: unknown) {
+        // Only fall back to offline demo mode when the backend is unreachable (network error / 5xx)
+        const axiosErr = apiError as { response?: { status?: number } };
+        const isBackendUnreachable = !axiosErr?.response || (axiosErr.response.status !== undefined && axiosErr.response.status >= 500);
+        const demoMatch = DEMO_ACCOUNTS[normalizedEmail];
+        if (isBackendUnreachable && demoMatch && demoMatch.password === password) {
+          if (demoMatch.user.role !== role) {
+            throw new Error(
+              `This account is registered as ${getRoleDisplayName(demoMatch.user.role)}`
+            );
+          }
+          localStorage.setItem('token', 'demo-token');
+          localStorage.setItem('demoUser', JSON.stringify(demoMatch.user));
+          setUser(demoMatch.user);
+          return;
+        }
+        throw apiError;
       }
     } catch (error) {
       console.error('Login error:', error);
