@@ -137,23 +137,19 @@ exports.getActiveHospitals = async (req, res) => {
   }
 };
 
-// Register user
+// Register user (OTP verification disabled for now)
 exports.register = async (req, res) => {
   try {
-    const { email, password, firstName, lastName, userType, department, hospitalId, hospitalName, otp } = req.body;
+    const { email, password, firstName, lastName, userType, department, hospitalId, hospitalName } = req.body;
 
     // Validate required fields
-    if (!email || !password || !firstName || !lastName || !userType || !otp) {
+    if (!email || !password || !firstName || !lastName || !userType) {
       return res.status(400).json({
-        message: 'Email, password, firstName, lastName, userType, and verification OTP are required'
+        message: 'Email, password, firstName, lastName, and userType are required'
       });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const otpRecord = await OtpVerification.findOne({ email: normalizedEmail, purpose: 'register' });
-    if (!otpRecord || otpRecord.expiresAt < new Date() || otpRecord.otpHash !== hashOtp(otp)) {
-      return res.status(400).json({ message: 'Invalid or expired email verification OTP' });
-    }
 
     // Check if user already exists
     const userExists = await User.findOne({ email: normalizedEmail });
@@ -189,14 +185,12 @@ exports.register = async (req, res) => {
       isActive: !requiresApproval,
     });
 
-    await OtpVerification.deleteMany({ email: normalizedEmail, purpose: 'register' });
-
     if (requiresApproval) {
       const approverLabel = userType === 'medical_staff' ? 'Hospital Admin' : 'Super Admin';
       return res.status(201).json({
         success: true,
         pendingApproval: true,
-        message: `Email verified! Your registration request has been sent to the ${approverLabel} for approval. You will receive an email once approved.`,
+        message: `Your registration request has been sent to the ${approverLabel} for approval. You will receive an email once approved.`,
         user: {
           id: user._id,
           email: user.email,
@@ -301,6 +295,37 @@ exports.login = async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server error', error: error.message });
+  }
+};
+
+// Change password directly for logged-in user (no OTP required)
+exports.changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Current password and new password are required' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
+    }
+
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) {
+      return res.status(401).json({ success: false, message: 'Current password is incorrect' });
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({ success: true, message: 'Password updated successfully' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Failed to update password', error: error.message });
   }
 };
 

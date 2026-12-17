@@ -57,7 +57,7 @@ export const authService = {
     department?: string;
     hospitalId?: string;
     hospitalName?: string;
-    otp: string;
+    otp?: string;
   }): Promise<AuthResponse> => {
     const response = await api.post('/auth/register', userData);
     return response.data as AuthResponse;
@@ -76,6 +76,13 @@ export const authService = {
     newPassword: string;
   }): Promise<{ success: boolean; message: string }> => {
     const response = await api.post('/auth/reset-password-otp', data);
+    return response.data as { success: boolean; message: string };
+  },
+  changePassword: async (data: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<{ success: boolean; message: string }> => {
+    const response = await api.post('/auth/change-password', data);
     return response.data as { success: boolean; message: string };
   },
   getActiveHospitals: async (): Promise<{ success: boolean; hospitals: Array<{ _id: string; name: string; code: string }> }> => {

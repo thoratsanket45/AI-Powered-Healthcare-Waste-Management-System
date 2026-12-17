@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth, UserRole, getDashboardPathForRole, getRoleDisplayName } from '../contexts/AuthContext';
-import { authService } from '../services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,11 +22,6 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<UserRole>('medical');
   const [loading, setLoading] = useState(false);
-  const [forgotMode, setForgotMode] = useState(false);
-  const [resetOtpSent, setResetOtpSent] = useState(false);
-  const [resetOtp, setResetOtp] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [resetLoading, setResetLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -71,55 +65,6 @@ const Login = () => {
       navigate(getDashboardPathForRole(demoRole));
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSendResetOtp = async () => {
-    if (!email) {
-      toast({ title: "Email required", description: "Enter your account email first.", variant: "destructive" });
-      return;
-    }
-    setResetLoading(true);
-    try {
-      const res = await authService.sendResetOtp(email);
-      setResetOtpSent(true);
-      toast({
-        title: "Reset OTP Sent",
-        description: res.devOtp
-          ? `Dev mode (SMTP not configured): Your OTP is ${res.devOtp}`
-          : res.message,
-      });
-    } catch (error: unknown) {
-      const axiosErr = error as { response?: { data?: { message?: string } } };
-      toast({
-        title: "Error",
-        description: axiosErr?.response?.data?.message || "Failed to send reset OTP.",
-        variant: "destructive",
-      });
-    } finally {
-      setResetLoading(false);
-    }
-  };
-
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setResetLoading(true);
-    try {
-      await authService.resetPasswordWithOtp({ email, otp: resetOtp, newPassword });
-      toast({ title: "Password updated", description: "You can now sign in with your new password." });
-      setForgotMode(false);
-      setResetOtpSent(false);
-      setResetOtp('');
-      setNewPassword('');
-    } catch (error: unknown) {
-      const axiosErr = error as { response?: { data?: { message?: string } } };
-      toast({
-        title: "Reset failed",
-        description: axiosErr?.response?.data?.message || "Invalid or expired OTP.",
-        variant: "destructive",
-      });
-    } finally {
-      setResetLoading(false);
     }
   };
 
@@ -185,100 +130,45 @@ const Login = () => {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-slate-700 font-medium">
-                  Password
-                </Label>
+              <Label htmlFor="password" className="text-slate-700 font-medium">
+                Password
+              </Label>
+              <div className="relative">
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  placeholder="Enter your password"
+                  className="pl-10 pr-10 h-11 rounded-xl border-slate-200 focus-visible:ring-teal-500"
+                />
                 <button
                   type="button"
-                  onClick={() => setForgotMode((prev) => !prev)}
-                  className="text-xs font-semibold text-teal-600 hover:underline"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  aria-label="Toggle password visibility"
                 >
-                  {forgotMode ? 'Back to Sign In' : 'Forgot password?'}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {!forgotMode && (
-                <div className="relative">
-                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                  <Input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    placeholder="Enter your password"
-                    className="pl-10 pr-10 h-11 rounded-xl border-slate-200 focus-visible:ring-teal-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                    aria-label="Toggle password visibility"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              )}
             </div>
 
-            {!forgotMode ? (
-              <Button
-                type="submit"
-                className="w-full h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-sm"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Signing in...
-                  </>
-                ) : (
-                  'Sign In'
-                )}
-              </Button>
-            ) : (
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <p className="text-xs font-semibold text-slate-700">
-                  Reset Password via Email OTP
-                </p>
-                {!resetOtpSent ? (
-                  <Button
-                    type="button"
-                    onClick={handleSendResetOtp}
-                    disabled={resetLoading}
-                    className="w-full h-10 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold"
-                  >
-                    {resetLoading ? 'Sending OTP...' : 'Send Reset OTP to Email'}
-                  </Button>
-                ) : (
-                  <>
-                    <Input
-                      type="text"
-                      maxLength={6}
-                      value={resetOtp}
-                      onChange={(e) => setResetOtp(e.target.value)}
-                      placeholder="Enter 6-digit OTP"
-                      className="h-10 rounded-xl font-mono text-center tracking-widest bg-white"
-                    />
-                    <Input
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Enter new password (min 6 chars)"
-                      className="h-10 rounded-xl bg-white"
-                    />
-                    <Button
-                      type="button"
-                      onClick={handleResetPassword}
-                      disabled={resetLoading}
-                      className="w-full h-10 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-                    >
-                      {resetLoading ? 'Updating...' : 'Verify OTP & Update Password'}
-                    </Button>
-                  </>
-                )}
-              </div>
-            )}
+            <Button
+              type="submit"
+              className="w-full h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-sm"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                'Sign In'
+              )}
+            </Button>
           </form>
 
           {/* 5-Role Quick Demo Access */}

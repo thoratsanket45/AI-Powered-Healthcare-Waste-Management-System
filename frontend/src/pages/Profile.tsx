@@ -14,8 +14,7 @@ const Profile = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpCode, setOtpCode] = useState('');
+  const [currentPwd, setCurrentPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [confirmPwd, setConfirmPwd] = useState('');
   const [pwdLoading, setPwdLoading] = useState(false);
@@ -202,99 +201,72 @@ const Profile = () => {
               </div>
 
               <div className="space-y-4 max-w-md">
-                {!otpSent ? (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-                    <p className="text-sm text-slate-600">
-                      To change your password securely, verify your email (<strong>{user?.email}</strong>) with a 6-digit OTP.
-                    </p>
-                    <Button
-                      onClick={async () => {
-                        if (!user?.email) return;
-                        setPwdLoading(true);
-                        try {
-                          const res = await authService.sendResetOtp(user.email);
-                          setOtpSent(true);
-                          toast({
-                            title: 'OTP Sent',
-                            description: res.devOtp
-                              ? `Dev mode (SMTP not configured): Your OTP is ${res.devOtp}`
-                              : res.message,
-                          });
-                        } catch {
-                          toast({ title: 'Failed to send OTP', description: 'Please ensure you are signed in with a registered backend account.', variant: 'destructive' });
-                        } finally {
-                          setPwdLoading(false);
-                        }
-                      }}
-                      disabled={pwdLoading}
-                      className="w-full h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold"
-                    >
-                      {pwdLoading ? 'Sending OTP...' : 'Send Verification OTP to Email'}
-                    </Button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="otp-code">6-Digit Email OTP</Label>
-                      <Input
-                        id="otp-code"
-                        maxLength={6}
-                        value={otpCode}
-                        onChange={(e) => setOtpCode(e.target.value)}
-                        placeholder="Enter 6-digit OTP"
-                        className="h-11 rounded-xl border-slate-200 font-mono text-center tracking-widest"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="new-password">New Password</Label>
-                      <Input
-                        id="new-password"
-                        type="password"
-                        value={newPwd}
-                        onChange={(e) => setNewPwd(e.target.value)}
-                        placeholder="Enter new password"
-                        className="h-11 rounded-xl border-slate-200"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="confirm-password">Confirm New Password</Label>
-                      <Input
-                        id="confirm-password"
-                        type="password"
-                        value={confirmPwd}
-                        onChange={(e) => setConfirmPwd(e.target.value)}
-                        placeholder="Confirm new password"
-                        className="h-11 rounded-xl border-slate-200"
-                      />
-                    </div>
-                    <Button
-                      disabled={pwdLoading}
-                      onClick={async () => {
-                        if (!user?.email) return;
-                        if (newPwd !== confirmPwd) {
-                          toast({ title: 'Passwords do not match', variant: 'destructive' });
-                          return;
-                        }
-                        setPwdLoading(true);
-                        try {
-                          await authService.resetPasswordWithOtp({ email: user.email, otp: otpCode, newPassword: newPwd });
-                          toast({ title: 'Password updated', description: 'Your password has been changed successfully.' });
-                          setOtpSent(false);
-                          setOtpCode('');
-                          setNewPwd('');
-                          setConfirmPwd('');
-                        } catch {
-                          toast({ title: 'Failed', description: 'Invalid or expired OTP.', variant: 'destructive' });
-                        } finally {
-                          setPwdLoading(false);
-                        }
-                      }}
-                      className="w-full h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold"
-                    >
-                      {pwdLoading ? 'Updating...' : 'Verify OTP & Update Password'}
-                    </Button>
-                  </>
-                )}
+                <div className="space-y-1.5">
+                  <Label htmlFor="current-password">Current Password</Label>
+                  <Input
+                    id="current-password"
+                    type="password"
+                    value={currentPwd}
+                    onChange={(e) => setCurrentPwd(e.target.value)}
+                    placeholder="Enter current password"
+                    className="h-11 rounded-xl border-slate-200"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="new-password">New Password</Label>
+                  <Input
+                    id="new-password"
+                    type="password"
+                    value={newPwd}
+                    onChange={(e) => setNewPwd(e.target.value)}
+                    placeholder="Enter new password (min 6 chars)"
+                    className="h-11 rounded-xl border-slate-200"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="confirm-password">Confirm New Password</Label>
+                  <Input
+                    id="confirm-password"
+                    type="password"
+                    value={confirmPwd}
+                    onChange={(e) => setConfirmPwd(e.target.value)}
+                    placeholder="Confirm new password"
+                    className="h-11 rounded-xl border-slate-200"
+                  />
+                </div>
+                <Button
+                  disabled={pwdLoading}
+                  onClick={async () => {
+                    if (!currentPwd || !newPwd) {
+                      toast({ title: 'Missing fields', description: 'Please enter both current and new password.', variant: 'destructive' });
+                      return;
+                    }
+                    if (newPwd !== confirmPwd) {
+                      toast({ title: 'Passwords do not match', variant: 'destructive' });
+                      return;
+                    }
+                    setPwdLoading(true);
+                    try {
+                      await authService.changePassword({ currentPassword: currentPwd, newPassword: newPwd });
+                      toast({ title: 'Password updated', description: 'Your password has been changed successfully.' });
+                      setCurrentPwd('');
+                      setNewPwd('');
+                      setConfirmPwd('');
+                    } catch (error: unknown) {
+                      const axiosErr = error as { response?: { data?: { message?: string } } };
+                      toast({
+                        title: 'Failed',
+                        description: axiosErr?.response?.data?.message || 'Could not update password.',
+                        variant: 'destructive',
+                      });
+                    } finally {
+                      setPwdLoading(false);
+                    }
+                  }}
+                  className="w-full h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold"
+                >
+                  {pwdLoading ? 'Updating...' : 'Update Password'}
+                </Button>
               </div>
 
               <div className="pt-5 border-t border-slate-100">

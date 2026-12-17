@@ -25,9 +25,6 @@ const Register = () => {
   const [department, setDepartment] = useState('');
   const [hospitalId, setHospitalId] = useState('');
   const [hospitals, setHospitals] = useState<HospitalOption[]>([]);
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [sendingOtp, setSendingOtp] = useState(false);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const { register } = useAuth();
@@ -75,54 +72,8 @@ const Register = () => {
     'Pediatrics', 'Radiology', 'Laboratory', 'Pharmacy', 'Waste Management'
   ];
 
-  const handleSendOtp = async () => {
-    const selectedHospital = hospitals.find((h) => h._id === hospitalId);
-    if ((role === 'medical' || role === 'hospital_admin') && !selectedHospital) {
-      toast({
-        title: "Hospital required",
-        description: "Please select a hospital from the list.",
-        variant: "destructive",
-      });
-      return;
-    }
-    if (!firstName || !lastName || !email || !password) {
-      toast({
-        title: "Missing fields",
-        description: "Please fill in your name, email, and password first.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setSendingOtp(true);
-    try {
-      const res = await authService.sendRegisterOtp(email);
-      setOtpSent(true);
-      toast({
-        title: "OTP Sent",
-        description: res.devOtp
-          ? `Dev mode (SMTP not configured): Your OTP is ${res.devOtp}`
-          : res.message || "Check your email for the 6-digit verification code.",
-      });
-    } catch (error: unknown) {
-      const axiosErr = error as { response?: { data?: { message?: string } } };
-      toast({
-        title: "Failed to send OTP",
-        description: axiosErr?.response?.data?.message || "Could not send verification email.",
-        variant: "destructive",
-      });
-    } finally {
-      setSendingOtp(false);
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!otpSent) {
-      await handleSendOtp();
-      return;
-    }
-
     setLoading(true);
 
     try {
@@ -145,13 +96,12 @@ const Register = () => {
         role,
         department,
         selectedHospital?._id,
-        selectedHospital?.name,
-        otp
+        selectedHospital?.name
       );
       if (result.pendingApproval) {
         setPendingMessage(
           result.message ||
-            'Email verified! Your registration request has been sent for admin approval. You will receive an email once approved.'
+            'Your registration request has been sent for admin approval. You will receive an email once approved.'
         );
         toast({
           title: "Awaiting Admin Approval",
@@ -160,7 +110,7 @@ const Register = () => {
       } else {
         toast({
           title: "Registration successful",
-          description: "Email verified! Welcome to AI-Powered Healthcare Waste Management System!",
+          description: "Welcome to AI-Powered Healthcare Waste Management System!",
         });
         navigate(getDashboardPathForRole(role));
       }
@@ -168,7 +118,7 @@ const Register = () => {
       const axiosErr = error as { response?: { data?: { message?: string } } };
       toast({
         title: "Registration failed",
-        description: axiosErr?.response?.data?.message || "Invalid OTP or registration error.",
+        description: axiosErr?.response?.data?.message || "Could not create account. Please try again.",
         variant: "destructive",
       });
     }
@@ -349,53 +299,18 @@ const Register = () => {
               </div>
             )}
 
-            {otpSent && (
-              <div className="space-y-1.5 p-4 rounded-xl bg-teal-50/70 border border-teal-200">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="otp" className="text-teal-900 font-semibold">
-                    Email Verification OTP *
-                  </Label>
-                  <button
-                    type="button"
-                    onClick={handleSendOtp}
-                    disabled={sendingOtp}
-                    className="text-xs font-semibold text-teal-700 hover:underline"
-                  >
-                    {sendingOtp ? 'Sending...' : 'Resend OTP'}
-                  </button>
-                </div>
-                <Input
-                  id="otp"
-                  type="text"
-                  maxLength={6}
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value)}
-                  required
-                  placeholder="Enter 6-digit OTP"
-                  className="h-11 rounded-xl border-teal-300 bg-white font-mono text-center text-lg tracking-widest"
-                />
-              </div>
-            )}
-
             <Button
               type="submit"
               className="w-full h-11 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold shadow-sm mt-2"
-              disabled={loading || sendingOtp}
+              disabled={loading}
             >
-              {sendingOtp ? (
+              {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Sending OTP...
+                  Creating Account...
                 </>
-              ) : loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Verifying & Creating Account...
-                </>
-              ) : otpSent ? (
-                'Verify OTP & Create Account'
               ) : (
-                'Send Email Verification OTP'
+                'Create Account'
               )}
             </Button>
           </form>
