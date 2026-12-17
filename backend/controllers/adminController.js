@@ -258,7 +258,9 @@ exports.getHospitalRequests = async (req, res) => {
       const userIds = hospitalUsers.map((u) => u._id);
       filter = { createdBy: { $in: userIds } };
     }
-    const requests = await WasteRequest.find(filter).sort({ createdAt: -1 });
+    const requests = await WasteRequest.find(filter)
+      .populate('createdBy', 'firstName lastName email hospitalName department')
+      .sort({ createdAt: -1 });
     res.json({ success: true, requests });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -393,7 +395,9 @@ exports.updateDisposalStaff = async (req, res) => {
 
 exports.getAllDisposalRequests = async (req, res) => {
   try {
-    const requests = await WasteRequest.find().sort({ createdAt: -1 });
+    const requests = await WasteRequest.find()
+      .populate('createdBy', 'firstName lastName email hospitalName department')
+      .sort({ createdAt: -1 });
     res.json({ success: true, requests });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

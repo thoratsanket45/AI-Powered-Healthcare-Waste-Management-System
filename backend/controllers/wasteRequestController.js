@@ -240,10 +240,11 @@ exports.getRequestById = async (req, res) => {
   }
 };
 
-// Get all pending & in-progress waste requests for disposal staff
+// Get pending, in-progress, and completed waste requests for disposal staff dashboard
 exports.getPendingRequests = async (req, res) => {
   try {
-    const requests = await WasteRequest.find({ status: { $in: ['pending', 'processing'] } })
+    const requests = await WasteRequest.find({ status: { $in: ['pending', 'processing', 'completed'] } })
+      .populate('createdBy', 'firstName lastName email hospitalName department')
       .sort({ createdAt: -1 });
 
     res.json({

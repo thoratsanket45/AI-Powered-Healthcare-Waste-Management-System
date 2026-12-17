@@ -19,6 +19,8 @@ import {
   ArrowRight,
   Navigation,
   MapPin,
+  Building2,
+  User as UserIcon,
 } from 'lucide-react';
 
 const NEXT_STAGE_MAP: Record<string, { stage: TrackingStage; label: string } | undefined> = {
@@ -307,12 +309,34 @@ const DisposalStaffDashboard = () => {
                         {request.quantity}
                       </div>
                       <div>
-                        <p className="font-semibold text-slate-900 capitalize">
-                          {request.quantity} {request.unit} • {request.type}
-                        </p>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {request.department} • {request.createdAt.toLocaleDateString()}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-semibold text-slate-900 capitalize">
+                            {request.quantity} {request.unit} • {request.type}
+                          </p>
+                          {request.requestId && (
+                            <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200 font-mono text-[11px]">
+                              {request.requestId}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-1">
+                          {request.hospitalName && (
+                            <span className="inline-flex items-center gap-1 font-medium text-teal-700">
+                              <Building2 className="h-3.5 w-3.5" />
+                              {request.hospitalName}
+                            </span>
+                          )}
+                          {(request.createdByName || request.createdByEmail) && (
+                            <span className="inline-flex items-center gap-1 text-slate-700">
+                              <UserIcon className="h-3.5 w-3.5 text-slate-400" />
+                              {request.createdByName || 'Medical Staff'}
+                              {request.createdByEmail ? ` (${request.createdByEmail})` : ''}
+                            </span>
+                          )}
+                          <span className="text-slate-500">
+                            {request.department} • {request.createdAt.toLocaleDateString()}
+                          </span>
+                        </div>
                         {request.instructions && (
                           <p className="text-xs text-slate-600 mt-1.5 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">
                             <span className="font-semibold text-slate-700">Instructions:</span> {request.instructions}
@@ -392,13 +416,33 @@ const DisposalStaffDashboard = () => {
                           <p className="font-semibold text-slate-900 capitalize">
                             {request.quantity} {request.unit} • {request.type}
                           </p>
+                          {request.requestId && (
+                            <Badge variant="outline" className="bg-white text-slate-700 border-slate-200 font-mono text-[11px]">
+                              {request.requestId}
+                            </Badge>
+                          )}
                           <Badge variant="outline" className="bg-teal-50 text-teal-700 border-teal-200 text-[11px]">
                             {STAGE_BADGE_LABELS[currentStage] || currentStage} • {request.progressPercent ?? 25}%
                           </Badge>
                         </div>
-                        <p className="text-xs text-slate-600 mt-0.5">
-                          {request.department} • {request.createdAt.toLocaleDateString()}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 mt-1">
+                          {request.hospitalName && (
+                            <span className="inline-flex items-center gap-1 font-medium text-teal-700">
+                              <Building2 className="h-3.5 w-3.5" />
+                              {request.hospitalName}
+                            </span>
+                          )}
+                          {(request.createdByName || request.createdByEmail) && (
+                            <span className="inline-flex items-center gap-1 text-slate-700">
+                              <UserIcon className="h-3.5 w-3.5 text-slate-400" />
+                              {request.createdByName || 'Medical Staff'}
+                              {request.createdByEmail ? ` (${request.createdByEmail})` : ''}
+                            </span>
+                          )}
+                          <span className="text-slate-500">
+                            {request.department} • {request.createdAt.toLocaleDateString()}
+                          </span>
+                        </div>
                         {request.instructions && (
                           <p className="text-xs text-slate-600 mt-1.5 bg-white/80 px-2.5 py-1.5 rounded-lg border border-orange-100">
                             <span className="font-semibold">Instructions:</span> {request.instructions}

@@ -30,6 +30,9 @@ export interface WasteRequest {
   currentLocation?: TrackingLocation;
   trackingHistory?: TrackingEvent[];
   createdBy: string;
+  createdByName?: string;
+  createdByEmail?: string;
+  hospitalName?: string;
   createdAt: Date;
   assignedTo?: string;
   completedAt?: Date;
@@ -239,31 +242,50 @@ export const WasteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [lastFetchTime, setLastFetchTime] = useState<number>(0);
   const CACHE_DURATION = 10000;
 
-  const mapRequestData = useCallback((data: WasteRequestData): WasteRequest => ({
-    id: data._id || data.id,
-    requestId: data.requestId,
-    type: data.wasteType as WasteRequest['type'],
-    quantity: data.quantity,
-    unit: data.unit,
-    department: data.department,
-    urgency: data.urgency as WasteRequest['urgency'],
-    instructions: data.instructions || '',
-    status: data.status === 'processing' ? 'in-progress' : (data.status as WasteRequest['status']),
-    trackingStage: inferTrackingStage(data),
-    assignedStaffName: data.assignedStaffName,
-    vehicleId: data.vehicleId,
-    etaMinutes: data.etaMinutes,
-    progressPercent: data.progressPercent,
-    currentLocation: data.currentLocation,
-    trackingHistory: data.trackingHistory,
-    createdBy: data.createdBy || '',
-    createdAt: new Date(data.createdAt),
-    assignedTo: data.assignedTo,
-    completedAt: data.completedAt ? new Date(data.completedAt) : undefined,
-    disposalMethod: data.disposalMethod,
-    disposalLocation: data.disposalLocation,
-    environmentalImpact: data.environmentalImpact
-  }), []);
+  const mapRequestData = useCallback((data: WasteRequestData): WasteRequest => {
+    const populatedCreator =
+      data.createdBy && typeof data.createdBy === 'object' ? data.createdBy : undefined;
+    const creatorId =
+      typeof data.createdBy === 'string'
+        ? data.createdBy
+        : populatedCreator?._id || populatedCreator?.id || '';
+    const creatorName =
+      data.createdByName ||
+      (populatedCreator
+        ? `${populatedCreator.firstName || ''} ${populatedCreator.lastName || ''}`.trim()
+        : undefined);
+    const creatorEmail = data.createdByEmail || populatedCreator?.email;
+    const resolvedHospitalName = data.hospitalName || populatedCreator?.hospitalName;
+
+    return {
+      id: data._id || data.id,
+      requestId: data.requestId,
+      type: data.wasteType as WasteRequest['type'],
+      quantity: data.quantity,
+      unit: data.unit,
+      department: data.department,
+      urgency: data.urgency as WasteRequest['urgency'],
+      instructions: data.instructions || '',
+      status: data.status === 'processing' ? 'in-progress' : (data.status as WasteRequest['status']),
+      trackingStage: inferTrackingStage(data),
+      assignedStaffName: data.assignedStaffName,
+      vehicleId: data.vehicleId,
+      etaMinutes: data.etaMinutes,
+      progressPercent: data.progressPercent,
+      currentLocation: data.currentLocation,
+      trackingHistory: data.trackingHistory,
+      createdBy: creatorId,
+      createdByName: creatorName,
+      createdByEmail: creatorEmail,
+      hospitalName: resolvedHospitalName,
+      createdAt: new Date(data.createdAt),
+      assignedTo: data.assignedTo,
+      completedAt: data.completedAt ? new Date(data.completedAt) : undefined,
+      disposalMethod: data.disposalMethod,
+      disposalLocation: data.disposalLocation,
+      environmentalImpact: data.environmentalImpact,
+    };
+  }, []);
 
   const fetchRequests = useCallback(async () => {
     if (isDemoMode()) {

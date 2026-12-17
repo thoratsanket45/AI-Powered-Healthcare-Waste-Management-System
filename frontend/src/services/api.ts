@@ -149,7 +149,20 @@ export interface WasteRequestData {
   currentLocation?: TrackingLocation;
   trackingHistory?: TrackingEvent[];
   createdAt: Date;
-  createdBy: string;  // Add this line
+  createdBy?:
+    | string
+    | {
+        _id?: string;
+        id?: string;
+        firstName?: string;
+        lastName?: string;
+        email?: string;
+        hospitalName?: string;
+        department?: string;
+      };
+  hospitalName?: string;
+  createdByName?: string;
+  createdByEmail?: string;
   assignedTo?: string;
   completedAt?: Date;
   disposalMethod?: string;
