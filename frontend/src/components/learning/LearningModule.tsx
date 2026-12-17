@@ -118,8 +118,11 @@ const LearningModule: React.FC = () => {
                 })}
               </div>
 
-              {/* Certificate & Final Quiz Unlock */}
-              {overallProgress.percentage >= 100 && (
+              {/* Certificate & Final Quiz Unlock (strictly requires ALL videos AND ALL PDFs) */}
+              {videoProgress.total > 0 &&
+                videoProgress.completed >= videoProgress.total &&
+                pdfProgress.total > 0 &&
+                pdfProgress.completed >= pdfProgress.total && (
                 <div className="space-y-4">
                   <div className="card-elevated p-6 border-emerald-200 bg-emerald-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-4">

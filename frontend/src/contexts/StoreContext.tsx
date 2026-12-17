@@ -47,13 +47,13 @@ export const StoreProvider = ({ children }: StoreProviderProps) => {
 
   const [pdfModules, setPdfModules] = useState<StoreState['pdfModules']>({
     completed: initialProgress.pdfCompleted,
-    total: 0,
+    total: 25,
     modules: []
   });
 
   const [videoModules, setVideoModules] = useState<StoreState['videoModules']>({
     completed: initialProgress.videoCompleted,
-    total: 0,
+    total: 6,
     videos: []
   });
 

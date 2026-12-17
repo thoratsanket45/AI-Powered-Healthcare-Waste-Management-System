@@ -8,13 +8,20 @@ import { Button } from '@/components/ui/button';
 import certificateBg from '../../../public/certificate.jpg';
 
 const Certificate: React.FC = () => {
-  const { getOverallProgress, quizScore } = useStore();
+  const { getOverallProgress, getVideoProgress, getPdfProgress, quizScore } = useStore();
   const { user } = useAuth();
   const overallProgress = getOverallProgress();
+  const videoProgress = getVideoProgress();
+  const pdfProgress = getPdfProgress();
+
+  const allVideosCompleted = videoProgress.total > 0 && videoProgress.completed >= videoProgress.total;
+  const allPdfsCompleted = pdfProgress.total > 0 && pdfProgress.completed >= pdfProgress.total;
+  const unlocked = allVideosCompleted && allPdfsCompleted;
 
   const [downloadAttempted, setDownloadAttempted] = React.useState(false);
 
   const handleDownloadCertificate = useCallback(() => {
+    if (!unlocked) return;
     const fullName = user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : '';
     const userName = fullName || "Healthcare Professional";
     const imgUrl = certificateBg;
@@ -39,16 +46,14 @@ const Certificate: React.FC = () => {
 
       doc.save("certificate.pdf");
     };
-  }, [user]);
+  }, [user, unlocked]);
 
   useEffect(() => {
-    if (overallProgress.percentage >= 100 && !downloadAttempted) {
+    if (unlocked && !downloadAttempted) {
       handleDownloadCertificate();
       setDownloadAttempted(true);
     }
-  }, [overallProgress.percentage, downloadAttempted, handleDownloadCertificate]);
-
-  const unlocked = overallProgress.percentage >= 100;
+  }, [unlocked, downloadAttempted, handleDownloadCertificate]);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -64,7 +69,7 @@ const Certificate: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Certification Status</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Completed {overallProgress.completed} of {overallProgress.total} modules ({overallProgress.percentage}%) • Quiz Score: {quizScore}%
+            Videos: {videoProgress.completed}/{videoProgress.total} • PDFs: {pdfProgress.completed}/{pdfProgress.total} • Overall: {overallProgress.completed}/{overallProgress.total} ({overallProgress.percentage}%) • Quiz Score: {quizScore}%
           </p>
         </div>
 
