@@ -6,11 +6,30 @@
 const axios = require('axios');
 const FormData = require('form-data');
 
-// Environment variable for inference URL (default matches implementation plan).
-const inferenceHost = process.env.ML_INFERENCE_URL;
-const INFERENCE_URL = inferenceHost
-  ? `${/^https?:\/\//i.test(inferenceHost) ? inferenceHost.replace(/\/$/, '') : `https://${inferenceHost.replace(/\/$/, '')}`}/predict`
-  : 'http://localhost:8001/predict';
+function resolveInferenceUrl() {
+  const raw = (process.env.ML_INFERENCE_URL || process.env.ML_SERVICE_URL || '').trim();
+
+  if (!raw) {
+    return process.env.NODE_ENV === 'production'
+      ? 'https://healthcare-waste-ml.onrender.com/predict'
+      : 'http://localhost:8001/predict';
+  }
+
+  let normalized = raw.replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(normalized)) {
+    // Render `fromService.property: host` may provide a bare hostname without `.onrender.com`
+    if (!normalized.includes('.') && !normalized.includes(':') && !normalized.includes('/')) {
+      normalized = `https://${normalized}.onrender.com`;
+    } else {
+      normalized = `https://${normalized}`;
+    }
+  }
+
+  return normalized.endsWith('/predict') ? normalized : `${normalized}/predict`;
+}
+
+const INFERENCE_URL = resolveInferenceUrl();
+console.log('ML inference target URL:', INFERENCE_URL);
 
 /**
  * Sends an image buffer to the inference service and returns the parsed JSON.
@@ -28,7 +47,9 @@ async function classifyImage(buffer, filename, mimetype) {
 
   const response = await axios.post(INFERENCE_URL, form, {
     headers: form.getHeaders(),
-    timeout: 15000, // 15 seconds timeout for inference request
+    timeout: 90000, // 90 seconds to accommodate Render free-tier TensorFlow cold starts
+    maxBodyLength: Infinity,
+    maxContentLength: Infinity,
   });
 
   return response.data;

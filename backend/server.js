@@ -356,7 +356,8 @@ const wasteCategory = classToCategoryMap[predictedClass] || 'Unknown';
       // ------------------------------------------------------------
 
       return res.status(500).json({
-        error: 'Classification failed.'
+        error: 'Classification failed.',
+        details: err.response?.data?.detail || err.message,
       });
     }
   }
